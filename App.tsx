@@ -3,6 +3,7 @@ import { Header } from './components/Header';
 import { ControlsPanel } from './components/ControlsPanel';
 import { VideoPlayer } from './components/VideoPlayer';
 import { generateVideo } from './services/geminiService';
+import * as dbService from './services/dbService';
 import type { VideoOptions, GenerationStatus } from './types';
 import { AspectRatio, ArtStyle, MotionSpeed, Tone } from './types';
 import { POLLING_MESSAGES } from './constants';
@@ -19,6 +20,21 @@ const App: React.FC = () => {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadingMessage, setLoadingMessage] = useState<string>('');
+
+  useEffect(() => {
+    // Load the last video from IndexedDB when the app starts
+    const loadLastVideo = async () => {
+      const lastVideo = await dbService.getLastVideo();
+      if (lastVideo) {
+        setPrompt(lastVideo.prompt);
+        setVideoOptions(lastVideo.options);
+        const url = URL.createObjectURL(lastVideo.videoBlob);
+        setVideoUrl(url);
+        setGenerationStatus('success');
+      }
+    };
+    loadLastVideo();
+  }, []);
 
   useEffect(() => {
     let messageInterval: NodeJS.Timeout;
@@ -54,6 +70,10 @@ const App: React.FC = () => {
         throw new Error(`Failed to fetch video file. Status: ${response.status}`);
       }
       const videoBlob = await response.blob();
+      
+      // Save the video to IndexedDB for persistence
+      await dbService.saveLastVideo({ prompt, options: videoOptions, videoBlob });
+      
       const objectUrl = URL.createObjectURL(videoBlob);
 
       setVideoUrl(objectUrl);
@@ -84,6 +104,7 @@ const App: React.FC = () => {
           videoUrl={videoUrl}
           error={error}
           loadingMessage={loadingMessage}
+          prompt={prompt}
         />
       </main>
     </div>

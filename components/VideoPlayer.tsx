@@ -1,11 +1,13 @@
 import React from 'react';
 import type { GenerationStatus } from '../types';
+import { DownloadIcon } from './icons/DownloadIcon';
 
 interface VideoPlayerProps {
   status: GenerationStatus;
   videoUrl: string | null;
   error: string | null;
   loadingMessage: string;
+  prompt: string;
 }
 
 const StatusIndicator: React.FC<{ icon: string; title: string; message: string; }> = ({ icon, title, message }) => (
@@ -27,7 +29,19 @@ const LoadingIndicator: React.FC<{ message: string }> = ({ message }) => (
   </div>
 );
 
-export const VideoPlayer: React.FC<VideoPlayerProps> = ({ status, videoUrl, error, loadingMessage }) => {
+export const VideoPlayer: React.FC<VideoPlayerProps> = ({ status, videoUrl, error, loadingMessage, prompt }) => {
+
+  const handleDownload = () => {
+    if (!videoUrl) return;
+    const link = document.createElement('a');
+    link.href = videoUrl;
+    const safeFilename = prompt.substring(0, 40).replace(/[^a-z0-9]/gi, '_').toLowerCase();
+    link.download = `${safeFilename || 'generated-video'}.mp4`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+  
   const renderContent = () => {
     switch (status) {
       case 'generating':
@@ -36,7 +50,16 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({ status, videoUrl, erro
       case 'success':
         if (videoUrl) {
           return (
-            <video src={videoUrl} controls autoPlay loop className="w-full h-full object-contain rounded-lg" />
+            <div className="w-full h-full flex flex-col items-center justify-center gap-4">
+              <video src={videoUrl} controls autoPlay loop className="w-full max-h-[calc(100%-60px)] object-contain rounded-lg" />
+              <button
+                onClick={handleDownload}
+                className="w-full max-w-xs flex items-center justify-center gap-3 bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700 disabled:bg-green-900/50 disabled:text-gray-400 disabled:cursor-not-allowed transition-all duration-300 transform hover:scale-105"
+              >
+                <DownloadIcon className="w-5 h-5" />
+                Download Video (MP4)
+              </button>
+            </div>
           );
         }
         return <StatusIndicator icon="🤔" title="Something went wrong" message="Video generated but URL is missing." />;

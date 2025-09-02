@@ -37,3 +37,10 @@ export interface VideoOptions {
 }
 
 export type GenerationStatus = 'idle' | 'generating' | 'polling' | 'success' | 'error';
+
+export interface StoredVideo {
+  id: 'last'; // Use a fixed key for easy retrieval of the last video
+  prompt: string;
+  options: VideoOptions;
+  videoBlob: Blob;
+}
